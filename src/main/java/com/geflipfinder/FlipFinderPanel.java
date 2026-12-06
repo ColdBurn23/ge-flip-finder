@@ -33,6 +33,9 @@ class FlipFinderPanel extends PluginPanel
 	private static final Color GOLD = new Color(242, 182, 50);
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
 
+	// Room for the item name beside the profit figure (panel width minus padding and the profit label).
+	private static final int NAME_WIDTH = PluginPanel.PANEL_WIDTH - 95;
+
 	private final JLabel status = new JLabel();
 	private final JLabel summary = new JLabel();
 	private final JPanel list = new JPanel();
@@ -115,7 +118,7 @@ class FlipFinderPanel extends PluginPanel
 			: "Updated " + TIME.format(Instant.ofEpochMilli(fetchedAtMillis)));
 		status.setForeground(error != null ? TAX : ColorScheme.LIGHT_GRAY_COLOR);
 		status.setToolTipText(error);
-		summary.setText(total + " items pass · by " + sort.toString().toLowerCase());
+		summary.setText(total + " items · " + sort.shortLabel());
 
 		list.removeAll();
 		if (flips.isEmpty())
@@ -129,7 +132,7 @@ class FlipFinderPanel extends PluginPanel
 		for (Flip f : flips)
 		{
 			list.add(row(rank++, f));
-			list.add(javax.swing.Box.createVerticalStrut(4));
+			list.add(javax.swing.Box.createVerticalStrut(3));
 		}
 		list.revalidate();
 		list.repaint();
@@ -139,17 +142,20 @@ class FlipFinderPanel extends PluginPanel
 	{
 		JPanel row = new JPanel(new BorderLayout(0, 2));
 		row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		row.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+		row.setBorder(BorderFactory.createEmptyBorder(5, 7, 5, 7));
 
 		JPanel top = new JPanel(new BorderLayout(6, 0));
 		top.setOpaque(false);
-		JLabel name = new JLabel(rank + ". " + f.getName() + (f.isMembers() ? "" : " (F2P)"));
+		// HTML with a fixed width lets long names wrap instead of being cut off.
+		JLabel name = new JLabel("<html><body style='width:" + NAME_WIDTH + "px'>"
+			+ escape(rank + ". " + f.getName() + (f.isMembers() ? "" : " (F2P)")) + "</body></html>");
 		name.setFont(FontManager.getRunescapeBoldFont());
 		name.setForeground(Color.WHITE);
 		JLabel profit = new JLabel("+" + QuantityFormatter.quantityToStackSize(f.getProfit()));
 		profit.setFont(FontManager.getRunescapeBoldFont());
 		profit.setForeground(PROFIT);
 		profit.setHorizontalAlignment(SwingConstants.RIGHT);
+		profit.setVerticalAlignment(SwingConstants.TOP);
 		top.add(name, BorderLayout.CENTER);
 		top.add(profit, BorderLayout.EAST);
 
@@ -170,7 +176,7 @@ class FlipFinderPanel extends PluginPanel
 				+ "Buy limit %s · traded last hour %s<br>"
 				+ "Cash tied up %s · price age %d min · off 1h avg %.1f%%<br>"
 				+ "<i>Click to open the wiki price page</i></html>",
-			f.getName(), QuantityFormatter.formatNumber(f.getBuyAt()), QuantityFormatter.formatNumber(f.getSellAt()),
+			escape(f.getName()), QuantityFormatter.formatNumber(f.getBuyAt()), QuantityFormatter.formatNumber(f.getSellAt()),
 			QuantityFormatter.formatNumber(f.getTax()), QuantityFormatter.formatNumber(f.getMargin()),
 			f.getBuyLimit() > 0 ? QuantityFormatter.formatNumber(f.getBuyLimit()) : "unknown",
 			QuantityFormatter.formatNumber(f.getVolume1h()),
@@ -198,6 +204,11 @@ class FlipFinderPanel extends PluginPanel
 			}
 		});
 		return row;
+	}
+
+	private static String escape(String text)
+	{
+		return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
 	}
 
 	private static JLabel small(String text, Color color)
